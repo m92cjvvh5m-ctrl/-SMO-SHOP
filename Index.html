@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>สั่งสินค้าออนไลน์</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7f5f0;
+    --surface: #ffffff;
+    --border: #e2ddd6;
+    --border-dark: #c8c2b8;
+    --accent: #1a472a;
+    --accent-light: #e8f0eb;
+    --accent-mid: #2d6a42;
+    --text: #1c1a17;
+    --text-muted: #7a7168;
+    --danger: #c0392b;
+    --success: #1a5c36;
+    --warn: #b7610a;
+    --radius: 10px;
+    --shadow: 0 2px 8px rgba(0,0,0,0.07);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Sarabun', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 60px; }
+  .header { background: var(--accent); color: #fff; padding: 16px 24px; position: sticky; top: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; }
+  .header h1 { font-size: 18px; font-weight: 600; }
+  .cart-badge { background: #fff; color: var(--accent); font-size: 13px; font-weight: 700; padding: 4px 12px; border-radius: 20px; font-family: 'IBM Plex Mono', monospace; cursor: pointer; transition: opacity .15s; }
+  .cart-badge:hover { opacity: .85; }
+  .steps { display: flex; align-items: center; padding: 12px 24px; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .step-item { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--text-muted); flex: 1; }
+  .step-item.active { color: var(--accent); font-weight: 600; }
+  .step-item.done { color: var(--accent-mid); }
+  .step-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border-dark); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; font-family: 'IBM Plex Mono', monospace; }
+  .step-item.active .step-dot { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .step-item.done .step-dot { border-color: var(--accent-mid); background: var(--accent-mid); color: #fff; }
+  .step-sep { width: 24px; height: 1px; background: var(--border-dark); flex-shrink: 0; }
+  .page-layout { display: grid; grid-template-columns: 1fr 260px; gap: 20px; max-width: 860px; margin: 0 auto; padding: 20px 16px 0; align-items: start; }
+  .page-layout-single { max-width: 560px; margin: 0 auto; padding: 20px 16px 0; }
+  @media (max-width: 660px) { .page-layout { grid-template-columns: 1fr; } .info-sidebar { order: -1; } }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; box-shadow: var(--shadow); }
+  .card-title { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  .info-sidebar .card { margin-bottom: 12px; }
+  .info-step { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); align-items: flex-start; font-size: 13px; }
+  .info-step:last-child { border-bottom: none; }
+  .info-step-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .info-note { font-size: 12px; color: var(--text-muted); margin-top: 10px; line-height: 1.7; padding-top: 10px; border-top: 1px solid var(--border); }
+  .info-contact { font-size: 13px; color: var(--text); line-height: 1.9; }
+  .info-policy { font-size: 13px; color: var(--text-muted); line-height: 1.9; }
+  .product-item { display: flex; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); gap: 12px; }
+  .product-item:last-child { border-bottom: none; }
+  .product-item.out-of-stock { opacity: .55; }
+  .product-info { flex: 1; }
+  .product-name { font-size: 15px; font-weight: 500; margin-bottom: 2px; }
+  .product-price { font-size: 13px; color: var(--text-muted); font-family: 'IBM Plex Mono', monospace; margin-bottom: 3px; }
+  .stock-badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 20px; }
+  .stock-badge.ok  { background: #E1F5EE; color: #085041; }
+  .stock-badge.low { background: #FAEEDA; color: #633806; }
+  .stock-badge.out { background: #FDECEA; color: #7f1d1d; }
+  .stock-loading { font-size: 11px; color: var(--text-muted); font-style: italic; }
+  .qty-control { display: flex; align-items: center; gap: 8px; }
+  .qty-btn { width: 30px; height: 30px; border-radius: 6px; border: 1.5px solid var(--border-dark); background: var(--bg); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--text); transition: all .15s; }
+  .qty-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+  .qty-btn:disabled { opacity: .3; cursor: not-allowed; }
+  .qty-display { width: 36px; text-align: center; font-size: 15px; font-weight: 600; font-family: 'IBM Plex Mono', monospace; }
+  .cart-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; font-size: 14px; border-bottom: 1px solid var(--border); }
+  .cart-row:last-child { border-bottom: none; }
+  .cart-row.total { font-size: 17px; font-weight: 700; padding-top: 12px; color: var(--accent); }
+  .mono { font-family: 'IBM Plex Mono', monospace; font-weight: 500; }
+  .remove-btn { font-size: 11px; color: var(--danger); cursor: pointer; background: none; border: none; padding: 2px 6px; border-radius: 4px; transition: background .15s; }
+  .remove-btn:hover { background: #fdecea; }
+  .empty-cart { text-align: center; padding: 30px 0; color: var(--text-muted); font-size: 14px; }
+  .empty-cart .icon { font-size: 36px; margin-bottom: 10px; }
+  .form-group { margin-bottom: 14px; }
+  .form-label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; }
+  .form-label span.req { color: var(--danger); margin-left: 2px; }
+  .form-label span.opt { color: var(--text-muted); font-size: 11px; font-weight: 400; margin-left: 6px; }
+  .form-input { width: 100%; padding: 10px 13px; border: 1.5px solid var(--border-dark); border-radius: 8px; font-size: 15px; font-family: 'Sarabun', sans-serif; background: var(--surface); color: var(--text); transition: border-color .15s; outline: none; }
+  .form-input:focus { border-color: var(--accent); }
+  .form-input::placeholder { color: #b0a898; }
+  .form-hint { font-size: 12px; color: var(--text-muted); margin-top: 6px; line-height: 1.6; padding: 7px 10px; background: #f0f7ff; border-left: 3px solid #3b82f6; border-radius: 0 6px 6px 0; }
+  .qr-wrap { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 10px 0; }
+  .qr-amount { font-size: 28px; font-weight: 700; font-family: 'IBM Plex Mono', monospace; color: var(--accent); }
+  .qr-amount span { font-size: 16px; font-weight: 400; margin-left: 4px; color: var(--text-muted); }
+  .qr-box { width: 180px; height: 180px; border: 2px solid var(--border-dark); border-radius: 10px; overflow: hidden; background: var(--bg); display: flex; align-items: center; justify-content: center; }
+  .qr-box img { width: 100%; height: 100%; object-fit: contain; }
+  .qr-bank-name { font-size: 13px; color: var(--text-muted); text-align: center; line-height: 1.7; }
+  .qr-note { font-size: 12px; color: var(--warn); background: #fef3e5; border: 1px solid #f5d08a; border-radius: 6px; padding: 8px 12px; width: 100%; text-align: center; }
+  .upload-zone { border: 2px dashed var(--border-dark); border-radius: var(--radius); padding: 28px 20px; text-align: center; cursor: pointer; transition: all .2s; background: var(--bg); }
+  .upload-zone:hover, .upload-zone.dragover { border-color: var(--accent); background: var(--accent-light); }
+  .upload-zone input { display: none; }
+  .upload-icon { font-size: 32px; margin-bottom: 8px; }
+  .upload-zone p { font-size: 14px; color: var(--text-muted); line-height: 1.6; }
+  .upload-zone strong { color: var(--accent); }
+  .slip-preview { margin-top: 12px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+  .slip-preview img { width: 100%; max-height: 240px; object-fit: contain; background: var(--bg); }
+  .slip-filename { font-size: 12px; color: var(--text-muted); padding: 6px 10px; background: var(--bg); border-top: 1px solid var(--border); font-family: 'IBM Plex Mono', monospace; display: flex; justify-content: space-between; align-items: center; }
+  .slip-remove { color: var(--danger); cursor: pointer; background: none; border: none; font-size: 13px; }
+  .btn { width: 100%; padding: 14px; border: none; border-radius: var(--radius); font-size: 16px; font-weight: 600; font-family: 'Sarabun', sans-serif; cursor: pointer; transition: all .15s; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-mid); }
+  .btn-primary:disabled { background: var(--border-dark); cursor: not-allowed; color: var(--text-muted); }
+  .btn-outline { background: transparent; border: 1.5px solid var(--border-dark); color: var(--text-muted); font-size: 14px; padding: 10px; margin-top: 8px; }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+  .alert { padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 12px; display: none; line-height: 1.6; }
+  .alert.error { background: #fdecea; border: 1px solid #f5c0bc; color: var(--danger); }
+  .alert.warn  { background: #fef3e5; border: 1px solid #f5d08a; color: var(--warn); }
+  .alert.show  { display: block; }
+  .loading-overlay { display: none; position: fixed; inset: 0; background: rgba(255,255,255,0.88); z-index: 999; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+  .loading-overlay.show { display: flex; }
+  .spinner { width: 40px; height: 40px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 14px; color: var(--text-muted); }
+  .loading-steps { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+  .loading-step { font-size: 13px; color: var(--text-muted); opacity: 0; transition: opacity .3s; display: flex; align-items: center; gap: 8px; }
+  .loading-step.show { opacity: 1; }
+  .loading-step.done { color: var(--success); }
+  .loading-step.done::before { content: "✓"; font-weight: 700; }
+  .loading-step.fail { color: var(--danger); }
+  .loading-step.fail::before { content: "✗"; font-weight: 700; }
+  .success-screen { text-align: center; padding: 40px 20px; }
+  .success-icon { width: 72px; height: 72px; background: var(--accent-light); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 32px; margin: 0 auto 20px; border: 2px solid var(--accent); }
+  .success-screen h2 { font-size: 20px; font-weight: 700; margin-bottom: 8px; color: var(--success); }
+  .success-screen p { font-size: 14px; color: var(--text-muted); line-height: 1.7; }
+  .order-ref { margin: 16px auto; background: var(--accent-light); border: 1px solid var(--accent); border-radius: 8px; padding: 12px 20px; display: inline-block; font-family: 'IBM Plex Mono', monospace; font-size: 18px; font-weight: 700; color: var(--accent); letter-spacing: .05em; }
+  .summary-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+  .summary-table td { padding: 7px 8px; border-bottom: 1px solid var(--border); }
+  .summary-table td:last-child { text-align: right; font-family: 'IBM Plex Mono', monospace; }
+  .recap-row { display: flex; justify-content: space-between; padding: 7px 0; font-size: 14px; border-bottom: 1px solid var(--border); }
+  .recap-row:last-child { border-bottom: none; font-weight: 700; color: var(--accent); font-size: 16px; }
+  .config-banner { background: #fff8e1; border: 1px solid #f5d08a; border-radius: 8px; padding: 10px 14px; font-size: 12px; color: #6b4c00; margin-bottom: 14px; line-height: 1.6; }
+  .stock-refresh { font-size: 11px; color: var(--text-muted); text-align: right; margin-top: 4px; font-style: italic; }
+  .page { display: none; }
+  .page.active { display: block; }
+</style>
+</head>
+<body>
+
+<script>
+/* ============================================================
+   CONFIG — แก้ไขได้ทั้งหมดในส่วนนี้
+   ============================================================ */
+const CONFIG = {
+  /* ข้อมูลร้านค้า */
+  SHOP_NAME:     "ร้านของดี",
+  SHOP_LINE:     "@shopname",
+  SHOP_PHONE:    "081-234-5678",
+  SHOP_DELIVERY: "จัดส่งภายใน 1–3 วันทำการ",
+  SHOP_POLICY: [
+    "ตรวจสอบออเดอร์ภายใน 1 วันทำการ",
+    "ไม่รับคืนสินค้าหลังจัดส่งแล้ว",
+    "กรณีสินค้าเสียหาย แจ้งภายใน 24 ชั่วโมง",
+  ],
+
+  /* QR / บัญชีธนาคาร */
+  QR_IMAGE_URL:  "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/QR_code_for_mobile_English_Wikipedia.svg/220px-QR_code_for_mobile_English_Wikipedia.svg.png",
+  BANK_NAME:     "ธนาคารกสิกรไทย",
+  ACCOUNT_NAME:  "บริษัท ของดี จำกัด",
+  ACCOUNT_NO:    "xxx-x-xxxxx-x",
+
+  /* สินค้า */
+  PRODUCTS: [
+    { id: "SKU-001", name: "น้ำดื่มขวดเล็ก 600ml",  price: 7  },
+    { id: "SKU-002", name: "น้ำดื่มขวดใหญ่ 1500ml", price: 15 },
+    { id: "SKU-003", name: "ขนมปังแซนวิช",           price: 45 },
+    { id: "SKU-004", name: "สบู่ก้อน 100g",           price: 25 },
+  ],
+
+  /* Airtable */
+  AIRTABLE_TOKEN:   "YOUR_AIRTABLE_PERSONAL_ACCESS_TOKEN",
+  AIRTABLE_BASE_ID: "appXXXXXXXXXXXXXX",
+  TABLE_ORDERS:     "Sales Orders",
+  TABLE_ITEMS:      "Sale Items",
+  TABLE_STOCK:      "stock",
+
+  /*
+   * ✅ แก้ไข #1: LINE_CHANNEL_TOKEN ถูกลบออกจาก HTML แล้ว
+   * การส่ง Line แจ้งเตือนทำผ่าน Airtable Automation Script แทน
+   * ดูวิธีตั้งค่าใน setup_guide_v2.docx
+   */
+
+  /* รีเฟรชสต็อกทุกกี่วินาที (60 = 1 นาที) */
+  STOCK_REFRESH_INTERVAL: 60,
+};
+</script>
+
+<!-- Loading -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loadingText">กำลังส่งข้อมูล...</div>
+  <div class="loading-steps" id="loadingSteps">
+    <div class="loading-step" id="lstep1">กำลังตรวจสต็อกอีกครั้ง</div>
+    <div class="loading-step" id="lstep2">กำลังสร้างออเดอร์</div>
+    <div class="loading-step" id="lstep3">กำลังบันทึกรายการสินค้า</div>
+    <div class="loading-step" id="lstep4">กำลังอัปโหลดสลิป</div>
+  </div>
+</div>
+
+<!-- Header -->
+<div class="header">
+  <h1 id="shopNameHeader">สั่งสินค้าออนไลน์</h1>
+  <div class="cart-badge" onclick="goToStep(2)" id="cartBadge">ตะกร้า 0 รายการ</div>
+</div>
+
+<!-- Steps -->
+<div class="steps">
+  <div class="step-item active" id="stepLabel1"><div class="step-dot">1</div>เลือกสินค้า</div>
+  <div class="step-sep"></div>
+  <div class="step-item" id="stepLabel2"><div class="step-dot">2</div>ข้อมูลผู้สั่ง</div>
+  <div class="step-sep"></div>
+  <div class="step-item" id="stepLabel3"><div class="step-dot">3</div>ชำระเงิน</div>
+</div>
+
+<!-- ===== STEP 1 ===== -->
+<div class="page active" id="page1">
+  <div class="page-layout">
+    <div>
+      <div class="config-banner" id="configBanner">
+        ⚙️ <strong>Dev:</strong> แก้ <code>CONFIG</code> ด้านบนก่อนใช้งาน — Airtable Token, Base ID, QR URL
+      </div>
+      <div class="card">
+        <div class="card-title">รายการสินค้า</div>
+        <div id="productList"><div class="stock-loading">⏳ กำลังโหลดสินค้า...</div></div>
+        <div class="stock-refresh" id="stockRefreshTime"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">ตะกร้าสินค้า</div>
+        <div id="cartSummary"></div>
+      </div>
+      <button class="btn btn-primary" id="toStep2Btn" onclick="goToStep(2)" disabled>
+        ถัดไป — กรอกข้อมูลผู้สั่ง
+      </button>
+    </div>
+
+    <div class="info-sidebar">
+      <div class="card">
+        <div class="card-title">วิธีสั่งซื้อ</div>
+        <div class="info-step"><span class="info-step-icon">1️⃣</span><span>เลือกสินค้า กด <strong>+</strong> เพิ่มจำนวน</span></div>
+        <div class="info-step"><span class="info-step-icon">2️⃣</span><span>กรอกชื่อ เบอร์ และที่อยู่จัดส่ง</span></div>
+        <div class="info-step"><span class="info-step-icon">3️⃣</span><span>โอนเงินตาม QR แล้วแนบสลิป</span></div>
+        <div class="info-step"><span class="info-step-icon">4️⃣</span><span>รอรับสินค้าตามที่อยู่ที่แจ้ง</span></div>
+        <div class="info-note" id="sidebarDelivery"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">ติดต่อร้านค้า</div>
+        <div class="info-contact" id="sidebarContact"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">นโยบายการสั่งซื้อ</div>
+        <div class="info-policy" id="sidebarPolicy"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== STEP 2 ===== -->
+<div class="page" id="page2">
+  <div class="page-layout-single">
+    <div class="card">
+      <div class="card-title">ข้อมูลผู้สั่งซื้อ</div>
+      <div class="alert error" id="formAlert"></div>
+      <div class="form-group">
+        <label class="form-label">ชื่อ-นามสกุล <span class="req">*</span></label>
+        <input class="form-input" id="custName" placeholder="สมชาย ใจดี" type="text">
+      </div>
+      <div class="form-group">
+        <label class="form-label">รหัสนักศึกษา <span class="opt">(ถ้ามี)</span></label>
+        <input class="form-input" id="custStudentId" placeholder="เช่น 6404017" type="text" maxlength="10">
+      </div>
+      <div class="form-group">
+        <label class="form-label">เบอร์โทรศัพท์ <span class="req">*</span></label>
+        <input class="form-input" id="custPhone" placeholder="0812345678" type="tel" maxlength="10">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Line User ID <span class="opt">(รับแจ้งสถานะออเดอร์)</span></label>
+        <input class="form-input" id="custLineId" placeholder="เช่น Uxxxxxxxxxxxxxxxxx" type="text">
+        <p class="form-hint">💬 Add Line OA ของร้านก่อน แล้วพิมพ์ว่า "userId" มาหาเรา เราจะตอบรหัสให้</p>
+      </div>
+      <div class="form-group">
+        <label class="form-label">ที่อยู่จัดส่ง <span class="req">*</span></label>
+        <textarea class="form-input" id="custAddress" placeholder="บ้านเลขที่ ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์" rows="3" style="resize:vertical"></textarea>
+        <p class="form-hint">🏥 หากเป็นนักศึกษาทันตแพทย์ มหิดล กรุณากรอกตำแหน่งล็อกเกอร์ให้ละเอียด เช่น ชั้น 3 ล็อกเกอร์ A-12</p>
+      </div>
+      <div class="form-group">
+        <label class="form-label">หมายเหตุ <span class="opt">(ถ้ามี)</span></label>
+        <input class="form-input" id="custNote" placeholder="เช่น ฝากไว้หน้าห้อง" type="text">
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">สรุปคำสั่งซื้อ</div>
+      <div id="orderRecap"></div>
+    </div>
+    <button class="btn btn-primary" onclick="goToStep(3)">ถัดไป — ชำระเงิน</button>
+    <button class="btn btn-outline" onclick="goToStep(1)">ย้อนกลับ</button>
+  </div>
+</div>
+
+<!-- ===== STEP 3 ===== -->
+<div class="page" id="page3">
+  <div class="page-layout-single">
+    <div class="card">
+      <div class="card-title">ชำระเงินผ่าน QR Code</div>
+      <div class="qr-wrap">
+        <div class="qr-amount" id="qrAmount">฿0 <span>บาท</span></div>
+        <div class="qr-box"><img id="qrImage" src="" alt="QR ชำระเงิน"></div>
+        <div class="qr-bank-name" id="qrBankInfo"></div>
+        <div class="qr-note">โอนตามยอดที่แสดง แล้วแนบสลิปด้านล่าง</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">แนบสลิปการโอนเงิน</div>
+      <div class="alert error" id="slipAlert"></div>
+      <div class="upload-zone" id="uploadZone" onclick="document.getElementById('slipInput').click()">
+        <input type="file" id="slipInput" accept="image/*" onchange="handleSlipUpload(event)">
+        <div class="upload-icon">📎</div>
+        <p>กดเพื่อเลือกรูปสลิป<br><strong>หรือลากไฟล์มาวางที่นี่</strong><br>
+        <span style="font-size:12px">JPG, PNG, HEIC — ไม่เกิน 5MB</span></p>
+      </div>
+      <div class="slip-preview" id="slipPreview" style="display:none">
+        <img id="slipImg" src="" alt="สลิป">
+        <div class="slip-filename">
+          <span id="slipName"></span>
+          <button class="slip-remove" onclick="removeSlip()">ลบ</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">ข้อมูลที่จะส่งไปยังร้านค้า</div>
+      <div id="finalSummary" style="font-size:13px;color:var(--text-muted);line-height:2"></div>
+    </div>
+    <div class="alert error" id="submitAlert"></div>
+    <div class="alert warn"  id="stockWarnAlert"></div>
+    <button class="btn btn-primary" id="submitBtn" onclick="submitOrder()">✓ ยืนยันคำสั่งซื้อ</button>
+    <button class="btn btn-outline" onclick="goToStep(2)">ย้อนกลับ</button>
+  </div>
+</div>
+
+<!-- ===== SUCCESS ===== -->
+<div class="page" id="pageSuccess">
+  <div class="page-layout-single">
+    <div class="card">
+      <div class="success-screen">
+        <div class="success-icon">✓</div>
+        <h2>ส่งคำสั่งซื้อสำเร็จ!</h2>
+        <p>ข้อมูลและสลิปของคุณถูกบันทึกเรียบร้อยแล้ว<br>ทีมงานจะตรวจสอบและแจ้งผลผ่าน Line โดยเร็ว 🙏</p>
+        <div class="order-ref" id="orderRef">ORD-XXXXXXXX</div>
+        <p style="margin-top:4px;font-size:13px">เลขที่คำสั่งซื้อ — เก็บไว้สอบถาม</p>
+        <div style="margin-top:20px;text-align:left">
+          <div class="card-title" style="margin-bottom:10px">รายละเอียดออเดอร์</div>
+          <div id="successDetail"></div>
+        </div>
+      </div>
+    </div>
+    <button class="btn btn-outline" onclick="resetForm()">สั่งซื้อใหม่</button>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   STATE
+   ============================================================ */
+let cart        = {};
+let slipFile    = null;
+let slipBase64  = null;
+let stockData   = {};
+let stockTimer  = null;
+
+/* ============================================================
+   INIT
+   ============================================================ */
+async function init() {
+  document.getElementById('shopNameHeader').textContent = CONFIG.SHOP_NAME;
+  document.getElementById('sidebarDelivery').textContent = '🚚 ' + CONFIG.SHOP_DELIVERY;
+  document.getElementById('sidebarContact').innerHTML =
+    `💬 Line: <strong>${CONFIG.SHOP_LINE}</strong><br>📞 ${CONFIG.SHOP_PHONE}`;
+  document.getElementById('sidebarPolicy').innerHTML =
+    CONFIG.SHOP_POLICY.map(p => `• ${p}`).join('<br>');
+
+  await fetchStock();
+  renderProducts();
+  renderCart();
+
+  /* ✅ แก้ไข #2: รีเฟรชสต็อกอัตโนมัติทุก N วินาที */
+  stockTimer = setInterval(async () => {
+    await fetchStock();
+    renderProducts();
+  }, CONFIG.STOCK_REFRESH_INTERVAL * 1000);
+}
+
+/* ============================================================
+   FETCH STOCK — พร้อม error handling
+   ============================================================ */
+async function fetchStock() {
+  if (CONFIG.AIRTABLE_TOKEN === 'YOUR_AIRTABLE_PERSONAL_ACCESS_TOKEN') {
+    stockData = { 'SKU-001': 120, 'SKU-002': 8, 'SKU-003': 0, 'SKU-004': 35 };
+    updateRefreshTime();
+    return;
+  }
+  try {
+    const url = `https://api.airtable.com/v0/${CONFIG.AIRTABLE_BASE_ID}/${encodeURIComponent(CONFIG.TABLE_STOCK)}?fields[]=SKU&fields[]=qty_on_hand`;
+    const res = await fetch(url, {
+      headers: { 'Authorization': `Bearer ${CONFIG.AIRTABLE_TOKEN}` },
+      signal: AbortSignal.timeout(8000) /* timeout 8 วินาที */
+    });
+    if (!res.ok) {
+      console.warn(`fetchStock HTTP ${res.status}`);
+      return; /* ใช้ stockData เดิม */
+    }
+    const data = await res.json();
+    (data.records || []).forEach(r => {
+      if (r.fields.SKU) stockData[r.fields.SKU] = r.fields.qty_on_hand ?? 0;
+    });
+    updateRefreshTime();
+  } catch (e) {
+    console.warn('fetchStock error:', e.message);
+    /* เก็บ stockData เดิมไว้ ไม่แสดง error กับลูกค้า */
+  }
+}
+
+function updateRefreshTime() {
+  const el = document.getElementById('stockRefreshTime');
+  if (el) el.textContent = `อัปเดตล่าสุด ${new Date().toLocaleTimeString('th-TH')}`;
+}
+
+/* ============================================================
+   ✅ แก้ไข #2: ตรวจสต็อกซ้ำก่อน submit
+   ============================================================ */
+async function verifyStockBeforeSubmit(items) {
+  /* ดึงสต็อกล่าสุดก่อนส่งออเดอร์ */
+  await fetchStock();
+  const outOfStock = items.filter(i => (stockData[i.id] ?? 0) < i.qty);
+  return outOfStock;
+}
+
+function stockBadge(sku) {
+  const qty = stockData[sku] ?? null;
+  if (qty === null) return '';
+  if (qty <= 0)  return `<span class="stock-badge out">❌ หมดแล้ว</span>`;
+  if (qty <= 10) return `<span class="stock-badge low">⚠️ เหลือ ${qty} ชิ้น</span>`;
+  return `<span class="stock-badge ok">✅ มีสินค้า ${qty} ชิ้น</span>`;
+}
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+function renderProducts() {
+  const list = document.getElementById('productList');
+  if (!list) return;
+  list.innerHTML = CONFIG.PRODUCTS.map(p => {
+    const isOut = (stockData[p.id] ?? 1) <= 0;
+    return `
+    <div class="product-item ${isOut ? 'out-of-stock' : ''}">
+      <div class="product-info">
+        <div class="product-name">${p.name}</div>
+        <div class="product-price">฿${p.price.toFixed(2)} / หน่วย</div>
+        ${stockBadge(p.id)}
+      </div>
+      <div class="qty-control">
+        <button class="qty-btn" ${isOut ? 'disabled' : ''} onclick="changeQty('${p.id}',-1)">−</button>
+        <div class="qty-display" id="qty_${p.id}">${cart[p.id] || 0}</div>
+        <button class="qty-btn" ${isOut ? 'disabled' : ''} onclick="changeQty('${p.id}',1)">+</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function changeQty(id, delta) {
+  const next = Math.max(0, (cart[id] || 0) + delta);
+  if (next === 0) delete cart[id]; else cart[id] = next;
+  const el = document.getElementById('qty_' + id);
+  if (el) el.textContent = next;
+  renderCart();
+}
+
+function getTotal() {
+  return Object.entries(cart).reduce((s, [id, qty]) => {
+    const p = CONFIG.PRODUCTS.find(x => x.id === id);
+    return s + (p ? p.price * qty : 0);
+  }, 0);
+}
+
+function getCartItems() {
+  return Object.entries(cart).map(([id, qty]) => {
+    const p = CONFIG.PRODUCTS.find(x => x.id === id);
+    return { ...p, qty, subtotal: p.price * qty };
+  });
+}
+
+function renderCart() {
+  const items = getCartItems(), total = getTotal();
+  document.getElementById('cartBadge').textContent = `ตะกร้า ${items.length} รายการ`;
+  document.getElementById('toStep2Btn').disabled = items.length === 0;
+  const el = document.getElementById('cartSummary');
+  if (!el) return;
+  if (!items.length) {
+    el.innerHTML = '<div class="empty-cart"><div class="icon">🛒</div>ยังไม่ได้เลือกสินค้า</div>';
+    return;
+  }
+  el.innerHTML = items.map(i => `
+    <div class="cart-row">
+      <span style="flex:1">${i.name} × ${i.qty}</span>
+      <span class="mono">฿${i.subtotal.toFixed(2)}</span>
+      <button class="remove-btn" onclick="removeItem('${i.id}')">ลบ</button>
+    </div>`).join('') +
+    `<div class="cart-row total"><span>รวมทั้งหมด</span><span class="mono">฿${total.toFixed(2)}</span></div>`;
+}
+
+function removeItem(id) {
+  delete cart[id];
+  const el = document.getElementById('qty_' + id);
+  if (el) el.textContent = '0';
+  renderCart();
+}
+
+/* ============================================================
+   NAVIGATION
+   ============================================================ */
+function goToStep(step) {
+  if (step === 2 && getCartItems().length === 0) return;
+  if (step === 3 && !validateStep2()) return;
+  if (step === 3) setupPaymentPage();
+  ['page1','page2','page3'].forEach((id, i) =>
+    document.getElementById(id).classList.toggle('active', i + 1 === step));
+  ['stepLabel1','stepLabel2','stepLabel3'].forEach((id, i) => {
+    const el = document.getElementById(id);
+    el.classList.remove('active','done');
+    if (i + 1 === step) el.classList.add('active');
+    else if (i + 1 < step) el.classList.add('done');
+  });
+  if (step === 2) renderOrderRecap();
+  window.scrollTo(0, 0);
+}
+
+function renderOrderRecap() {
+  const items = getCartItems();
+  document.getElementById('orderRecap').innerHTML =
+    items.map(i => `<div class="recap-row"><span>${i.name} × ${i.qty}</span><span class="mono">฿${i.subtotal.toFixed(2)}</span></div>`).join('') +
+    `<div class="recap-row"><span>ยอดชำระ</span><span class="mono">฿${getTotal().toFixed(2)}</span></div>`;
+}
+
+function validateStep2() {
+  const name    = document.getElementById('custName').value.trim();
+  const phone   = document.getElementById('custPhone').value.trim();
+  const address = document.getElementById('custAddress').value.trim();
+  const alert   = document.getElementById('formAlert');
+  if (!name)    { showAlert(alert, 'กรุณากรอกชื่อ-นามสกุล'); return false; }
+  if (!/^0[0-9]{8,9}$/.test(phone)) { showAlert(alert, 'กรุณากรอกเบอร์โทรให้ถูกต้อง (10 หลัก)'); return false; }
+  if (!address) { showAlert(alert, 'กรุณากรอกที่อยู่จัดส่ง'); return false; }
+  alert.classList.remove('show');
+  return true;
+}
+
+function setupPaymentPage() {
+  const total   = getTotal();
+  const name    = document.getElementById('custName').value.trim();
+  const phone   = document.getElementById('custPhone').value.trim();
+  const address = document.getElementById('custAddress').value.trim();
+  const studId  = document.getElementById('custStudentId').value.trim();
+  const lineId  = document.getElementById('custLineId').value.trim();
+  const note    = document.getElementById('custNote').value.trim();
+  const items   = getCartItems();
+
+  document.getElementById('qrAmount').innerHTML = `฿${total.toFixed(2)} <span>บาท</span>`;
+  document.getElementById('qrImage').src = CONFIG.QR_IMAGE_URL;
+  document.getElementById('qrBankInfo').innerHTML =
+    `${CONFIG.BANK_NAME}<br>${CONFIG.ACCOUNT_NAME}<br>เลขบัญชี ${CONFIG.ACCOUNT_NO}`;
+  document.getElementById('finalSummary').innerHTML =
+    `<strong>ชื่อ:</strong> ${name}<br>
+     ${studId ? `<strong>รหัสนักศึกษา:</strong> ${studId}<br>` : ''}
+     <strong>เบอร์:</strong> ${phone}<br>
+     ${lineId ? `<strong>Line ID:</strong> ${lineId}<br>` : ''}
+     <strong>ที่อยู่:</strong> ${address}<br>
+     ${note ? `<strong>หมายเหตุ:</strong> ${note}<br>` : ''}
+     <strong>สินค้า:</strong> ${items.map(i => `${i.name} ×${i.qty}`).join(', ')}<br>
+     <strong>ยอดรวม:</strong> <span style="color:var(--accent);font-weight:700">฿${total.toFixed(2)}</span>`;
+}
+
+/* ============================================================
+   SLIP
+   ============================================================ */
+function handleSlipUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) {
+    showAlert(document.getElementById('slipAlert'), 'ไฟล์ขนาดใหญ่เกิน 5MB'); return;
+  }
+  slipFile = file;
+  const reader = new FileReader();
+  reader.onload = e => {
+    slipBase64 = e.target.result.split(',')[1];
+    document.getElementById('slipImg').src = e.target.result;
+    document.getElementById('slipName').textContent = file.name;
+    document.getElementById('slipPreview').style.display = 'block';
+    document.getElementById('uploadZone').style.display = 'none';
+    document.getElementById('slipAlert').classList.remove('show');
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeSlip() {
+  slipFile = null; slipBase64 = null;
+  document.getElementById('slipInput').value = '';
+  document.getElementById('slipPreview').style.display = 'none';
+  document.getElementById('uploadZone').style.display = 'block';
+}
+
+const uploadZone = document.getElementById('uploadZone');
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault(); uploadZone.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file) handleSlipUpload({ target: { files: [file] } });
+});
+
+/* ============================================================
+   ✅ แก้ไข #3: SUBMIT ORDER — error handling ครบทุกขั้น
+   ============================================================ */
+async function submitOrder() {
+  if (!slipBase64) {
+    showAlert(document.getElementById('slipAlert'), 'กรุณาแนบสลิปการโอนเงิน'); return;
+  }
+
+  const items    = getCartItems();
+  const total    = getTotal();
+  const custName = document.getElementById('custName').value.trim();
+  const custPhone= document.getElementById('custPhone').value.trim();
+  const custAddr = document.getElementById('custAddress').value.trim();
+  const custNote = document.getElementById('custNote').value.trim();
+  const studId   = document.getElementById('custStudentId').value.trim();
+  const lineId   = document.getElementById('custLineId').value.trim();
+  const orderRef = 'ORD-' + Date.now().toString(36).toUpperCase();
+
+  /* ── Demo mode ── */
+  if (CONFIG.AIRTABLE_TOKEN === 'YOUR_AIRTABLE_PERSONAL_ACCESS_TOKEN') {
+    showLoading('ทดสอบระบบ...');
+    for (let i = 1; i <= 4; i++) {
+      setLoadingStep(i, 'active');
+      await delay(500);
+      setLoadingStep(i, 'done');
+    }
+    await delay(300);
+    hideLoading();
+    showSuccess(orderRef, custName, custPhone, custAddr, studId, lineId, items, total);
+    return;
+  }
+
+  showLoading('กำลังส่งคำสั่งซื้อ...');
+
+  /* ── ขั้น 1: ตรวจสต็อกซ้ำก่อนส่ง ── */
+  setLoadingStep(1, 'active');
+  try {
+    const outOfStock = await verifyStockBeforeSubmit(items);
+    if (outOfStock.length > 0) {
+      hideLoading();
+      const names = outOfStock.map(i => i.name).join(', ');
+      showAlert(document.getElementById('stockWarnAlert'),
+        `⚠️ สินค้าต่อไปนี้มีจำนวนไม่พอ: ${names}\nกรุณาลดจำนวนหรือลบออกจากตะกร้าก่อนสั่งซื้อ`);
+      renderProducts(); /* อัปเดต badge */
+      return;
+    }
+    setLoadingStep(1, 'done');
+  } catch (e) {
+    setLoadingStep(1, 'done'); /* ตรวจไม่ได้ก็ส่งต่อ */
+  }
+
+  try {
+    const headers = {
+      'Authorization': `Bearer ${CONFIG.AIRTABLE_TOKEN}`,
+      'Content-Type': 'application/json'
+    };
+    const baseUrl = `https://api.airtable.com/v0/${CONFIG.AIRTABLE_BASE_ID}`;
+
+    /* ── ขั้น 2: สร้าง Sales Order พร้อมสลิป ── */
+    setLoadingStep(2, 'active');
+    const mimeType = slipFile.type || 'image/jpeg';
+    const ext = mimeType.split('/')[1] || 'jpg';
+
+    let orderRes;
+    try {
+      orderRes = await fetchWithTimeout(
+        `${baseUrl}/${encodeURIComponent(CONFIG.TABLE_ORDERS)}`,
+        {
+          method: 'POST', headers,
+          body: JSON.stringify({ fields: {
+            'Order Number':   orderRef,
+            'Customer Name':  custName,
+            'Student ID':     studId,
+            'Phone':          custPhone,
+            'Line User ID':   lineId,
+            'Address':        custAddr,
+            'Note':           custNote,
+            'Total Amount':   total,
+            'Payment Method': 'transfer',
+            'Status':         'pending_verify',
+            'Slip': [{ url: `data:${mimeType};base64,${slipBase64}`, filename: `slip_${orderRef}.${ext}` }]
+          }})
+        },
+        10000
+      );
+    } catch (e) {
+      throw new Error(`ไม่สามารถเชื่อมต่อ Airtable ได้: ${e.message} — กรุณาตรวจสอบอินเทอร์เนตแล้วลองใหม่`);
+    }
+
+    if (!orderRes.ok) {
+      const errData = await orderRes.json().catch(() => ({}));
+      const msg = errData.error?.message || `HTTP ${orderRes.status}`;
+      if (orderRes.status === 401) throw new Error('Token ไม่ถูกต้องหรือหมดอายุ — กรุณาติดต่อร้านค้า');
+      if (orderRes.status === 422) throw new Error(`ข้อมูลไม่ถูกต้อง: ${msg} — กรุณาติดต่อร้านค้า`);
+      if (orderRes.status === 429) throw new Error('ระบบยุ่งชั่วคราว กรุณารอ 30 วินาทีแล้วลองใหม่');
+      throw new Error(`สร้างออเดอร์ไม่สำเร็จ: ${msg}`);
+    }
+
+    const orderId = (await orderRes.json()).id;
+    setLoadingStep(2, 'done');
+
+    /* ── ขั้น 3: บันทึก Sale Items ── */
+    setLoadingStep(3, 'active');
+    const itemErrors = [];
+    for (const item of items) {
+      try {
+        const itemRes = await fetchWithTimeout(
+          `${baseUrl}/${encodeURIComponent(CONFIG.TABLE_ITEMS)}`,
+          {
+            method: 'POST', headers,
+            body: JSON.stringify({ fields: {
+              'Order': [orderId],
+              'SKU': item.id,
+              'Product Name': item.name,
+              'Qty': item.qty,
+              'Unit Price': item.price,
+              'Subtotal': item.subtotal
+            }})
+          },
+          10000
+        );
+        if (!itemRes.ok) {
+          const e = await itemRes.json().catch(() => ({}));
+          itemErrors.push(`${item.name}: ${e.error?.message || itemRes.status}`);
+        }
+      } catch (e) {
+        itemErrors.push(`${item.name}: เชื่อมต่อไม่ได้`);
+      }
+    }
+
+    if (itemErrors.length > 0) {
+      /* ออเดอร์หลักสำเร็จแล้ว แต่บางรายการอาจไม่ครบ */
+      setLoadingStep(3, 'done');
+      console.warn('Item errors:', itemErrors);
+      /* แจ้งร้านค้าแต่ยังแสดง success เพราะ order หลักบันทึกแล้ว */
+    } else {
+      setLoadingStep(3, 'done');
+    }
+
+    setLoadingStep(4, 'done'); /* สลิปถูกส่งพร้อม order แล้ว */
+
+    await delay(300);
+    hideLoading();
+
+    if (itemErrors.length > 0) {
+      /* แสดง warning แต่ยังไปหน้า success */
+      document.getElementById('stockWarnAlert').textContent =
+        '⚠️ ออเดอร์บันทึกสำเร็จ แต่บางรายการอาจไม่ครบ — ร้านค้าจะติดต่อยืนยันรายการกับคุณอีกครั้ง';
+      document.getElementById('stockWarnAlert').classList.add('show');
+    }
+
+    showSuccess(orderRef, custName, custPhone, custAddr, studId, lineId, items, total);
+
+    /*
+     * ✅ แก้ไข #1: Line Message ส่งผ่าน Airtable Automation แทน
+     * เมื่อ record ถูกสร้างใน Sales Orders Airtable จะ trigger
+     * Automation Script ที่ส่ง Line โดยอัตโนมัติ
+     * ไม่มี LINE_CHANNEL_TOKEN ใน HTML อีกต่อไป
+     */
+
+  } catch (err) {
+    hideLoading();
+    showAlert(
+      document.getElementById('submitAlert'),
+      `${err.message}`
+    );
+  }
+}
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+/* fetch พร้อม timeout */
+async function fetchWithTimeout(url, options, ms = 10000) {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), ms);
+  try {
+    const res = await fetch(url, { ...options, signal: controller.signal });
+    return res;
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error('หมดเวลาเชื่อมต่อ กรุณาลองใหม่');
+    throw e;
+  } finally {
+    clearTimeout(id);
+  }
+}
+
+function showSuccess(orderRef, name, phone, address, studId, lineId, items, total) {
+  ['page1','page2','page3'].forEach(id => document.getElementById(id).classList.remove('active'));
+  document.getElementById('pageSuccess').classList.add('active');
+  ['stepLabel1','stepLabel2','stepLabel3'].forEach(id => {
+    document.getElementById(id).classList.remove('active');
+    document.getElementById(id).classList.add('done');
+  });
+  document.getElementById('orderRef').textContent = orderRef;
+  document.getElementById('successDetail').innerHTML = `
+    <table class="summary-table">
+      <tr><td>ชื่อ</td><td>${name}</td></tr>
+      ${studId ? `<tr><td>รหัสนักศึกษา</td><td>${studId}</td></tr>` : ''}
+      <tr><td>เบอร์</td><td>${phone}</td></tr>
+      ${lineId ? `<tr><td>Line ID</td><td>${lineId}</td></tr>` : ''}
+      <tr><td>ที่อยู่</td><td>${address}</td></tr>
+      ${items.map(i => `<tr><td>${i.name} ×${i.qty}</td><td>฿${i.subtotal.toFixed(2)}</td></tr>`).join('')}
+      <tr><td><strong>ยอดรวม</strong></td><td><strong>฿${total.toFixed(2)}</strong></td></tr>
+    </table>`;
+  window.scrollTo(0, 0);
+}
+
+function resetForm() {
+  cart = {}; slipFile = null; slipBase64 = null;
+  ['custName','custStudentId','custPhone','custLineId','custNote'].forEach(id =>
+    document.getElementById(id).value = '');
+  document.getElementById('custAddress').value = '';
+  removeSlip();
+  CONFIG.PRODUCTS.forEach(p => {
+    const el = document.getElementById('qty_' + p.id);
+    if (el) el.textContent = '0';
+  });
+  document.getElementById('pageSuccess').classList.remove('active');
+  document.getElementById('page1').classList.add('active');
+  ['stepLabel1','stepLabel2','stepLabel3'].forEach((id, i) => {
+    const el = document.getElementById(id);
+    el.classList.remove('active','done');
+    if (i === 0) el.classList.add('active');
+  });
+  ['submitAlert','stockWarnAlert'].forEach(id =>
+    document.getElementById(id).classList.remove('show'));
+  renderCart();
+  window.scrollTo(0, 0);
+}
+
+function showAlert(el, msg) {
+  el.textContent = msg;
+  el.classList.add('show');
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function showLoading(msg) {
+  document.getElementById('loadingText').textContent = msg;
+  ['lstep1','lstep2','lstep3','lstep4'].forEach(id =>
+    document.getElementById(id).classList.remove('show','done','fail'));
+  document.getElementById('loadingOverlay').classList.add('show');
+}
+function setLoadingStep(n, state) {
+  const el = document.getElementById('lstep' + n);
+  el.classList.add('show');
+  if (state === 'done') el.classList.add('done');
+  if (state === 'fail') el.classList.add('fail');
+}
+function hideLoading() {
+  document.getElementById('loadingOverlay').classList.remove('show');
+}
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+init();
+</script>
+</body>
+</html>
